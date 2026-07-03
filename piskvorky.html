@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Piškvorky</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fbfaf5;
+    --grid: #cfdcea;
+    --ink: #2b4c7e;      /* modré pero – X */
+    --red: #c0392b;      /* červené pero – O */
+    --graphite: #4a4a48;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    font-family: 'Patrick Hand', cursive;
+    color: var(--graphite);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    padding: 2rem 1rem;
+  }
+  h1 {
+    font-family: 'Caveat', cursive;
+    font-size: clamp(2.6rem, 8vw, 4rem);
+    color: var(--ink);
+    transform: rotate(-2deg);
+    text-decoration: underline wavy var(--red) 2px;
+    text-underline-offset: 8px;
+  }
+  #status {
+    font-size: 1.5rem;
+    min-height: 2rem;
+  }
+  #status .x { color: var(--ink); font-weight: bold; }
+  #status .o { color: var(--red); font-weight: bold; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 92px);
+    grid-template-rows: repeat(3, 92px);
+  }
+  .cell {
+    border: none;
+    background: transparent;
+    font-family: 'Caveat', cursive;
+    font-size: 4rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  /* mriežka nakreslená perom – len vnútorné čiary, ako v zošite */
+  .cell:nth-child(-n+6) { border-bottom: 3px solid var(--graphite); }
+  .cell:not(:nth-child(3n)) { border-right: 3px solid var(--graphite); }
+  .cell:hover:not(:disabled) { background: rgba(43, 76, 126, 0.06); }
+  .cell:focus-visible { outline: 3px dashed var(--ink); outline-offset: -6px; }
+  .cell.x { color: var(--ink); transform: rotate(-4deg); }
+  .cell.o { color: var(--red); transform: rotate(3deg); }
+  .cell.win { background: rgba(255, 214, 0, 0.35); } /* zvýrazňovač */
+  #reset {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.2rem;
+    color: var(--ink);
+    background: transparent;
+    border: 2px solid var(--ink);
+    border-radius: 50% 20% 45% 25% / 30% 50% 25% 45%; /* nerovný, akoby nakreslený rámik */
+    padding: 0.5rem 1.6rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #reset:hover { background: rgba(43, 76, 126, 0.08); }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <h1>Piškvorky</h1>
+  <p id="status">Na ťahu: <span class="x">X</span></p>
+  <div id="board" role="grid" aria-label="Hracia plocha piškvoriek"></div>
+  <button id="reset">Nová hra</button>
+
+<script>
+  const board = document.getElementById('board');
+  const status = document.getElementById('status');
+  const resetBtn = document.getElementById('reset');
+  const WINS = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  let cells, state, player, gameOver;
+
+  function init() {
+    board.innerHTML = '';
+    state = Array(9).fill('');
+    player = 'X';
+    gameOver = false;
+    cells = [];
+    for (let i = 0; i < 9; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'cell';
+      btn.setAttribute('aria-label', 'Políčko ' + (i + 1));
+      btn.addEventListener('click', () => play(i));
+      board.appendChild(btn);
+      cells.push(btn);
+    }
+    updateStatus();
+  }
+
+  function play(i) {
+    if (gameOver || state[i]) return;
+    state[i] = player;
+    cells[i].textContent = player;
+    cells[i].classList.add(player.toLowerCase());
+    cells[i].disabled = true;
+
+    const winLine = WINS.find(line => line.every(j => state[j] === player));
+    if (winLine) {
+      winLine.forEach(j => cells[j].classList.add('win'));
+      status.innerHTML = 'Vyhráva <span class="' + player.toLowerCase() + '">' + player + '</span>! 🎉';
+      gameOver = true;
+      cells.forEach(c => c.disabled = true);
+      return;
+    }
+    if (state.every(v => v)) {
+      status.textContent = 'Remíza!';
+      gameOver = true;
+      return;
+    }
+    player = player === 'X' ? 'O' : 'X';
+    updateStatus();
+  }
+
+  function updateStatus() {
+    status.innerHTML = 'Na ťahu: <span class="' + player.toLowerCase() + '">' + player + '</span>';
+  }
+
+  resetBtn.addEventListener('click', init);
+  init();
+</script>
+</body>
+</html>
